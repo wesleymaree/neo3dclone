@@ -9,7 +9,7 @@ import { pushFurniture, pushPackLive } from "./viewer/furniture.ts";
 import { GeoBuffer, LineBuffer } from "./viewer/geo.ts";
 
 test("every library item is well formed: parts inside its box, known categories, slots for its live parts", () => {
-  assert.ok(FORK_LIBRARY.items.length >= 45);
+  assert.ok(FORK_LIBRARY.items.length >= 85);
   const ids = new Set<string>();
   for (const it of FORK_LIBRARY.items) {
     assert.ok(!ids.has(it.id), `duplicate ${it.id}`);
@@ -21,7 +21,9 @@ test("every library item is well formed: parts inside its box, known categories,
     for (const p of it.parts) {
       assert.ok(p.w > 0 && p.w <= 1 && p.d > 0 && p.d <= 1 && p.h > 0 && p.h <= 1, `${it.id}: part size`);
       assert.ok(p.y >= 0 && p.y + p.h <= 1.0001, `${it.id}: part height ${p.y}+${p.h}`);
-      assert.ok(Math.abs(p.x) <= 0.5 && Math.abs(p.z) <= 0.5, `${it.id}: part place`);
+      // the part stays inside the item's box (a loft's top as well)
+      assert.ok(Math.abs(p.x) + p.w / 2 <= 0.5001 && Math.abs(p.z) + p.d / 2 <= 0.5001, `${it.id}: part outside ${p.x},${p.z}`);
+      if (p.shape === "loft") assert.ok(Math.abs(p.tx ?? p.x) + (p.tw ?? p.w) / 2 <= 0.5001 && Math.abs(p.tz ?? p.z) + (p.td ?? p.d) / 2 <= 0.5001, `${it.id}: loft top outside`);
     }
     // every slot a live part uses is named, and every named slot is used (or the item follows one entity)
     const used = new Set(it.parts.flatMap((p) => (p.bind ? [p.bind.slot] : [])));
@@ -60,4 +62,15 @@ test("sliding doors slide sideways with their slot; curtains and blinds follow a
   assert.equal(packMotion(packType(FORK_PACK_ID, "blind_screen_roll")), "screen");
   assert.equal(packMotion("pack:mastershort.living:curtain_motor"), "curtain");
   assert.equal(packMotion("pack:x:not_a_curtain_motorx"), null);
+});
+
+test("the library's plants are plants: the watering alert works on each", async () => {
+  const { isPackPlant } = await import("./household.ts");
+  setPacks([FORK_LIBRARY]);
+  const plants = FORK_LIBRARY.items.filter((it) => it.group === "plant");
+  assert.ok(plants.length >= 30);
+  for (const it of plants) assert.ok(isPackPlant(packType(FORK_PACK_ID, it.id)), it.id);
+  // a sofa is not
+  assert.ok(!isPackPlant(packType(FORK_PACK_ID, "sofa_two")));
+  setPacks([]);
 });

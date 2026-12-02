@@ -5,6 +5,7 @@
 // ring glows while it plays, a status light shows ok / off / a fault.
 
 import type { PackSlot, PartBind } from "./live-parts.ts";
+import { PLANTS } from "./fork-plants.ts";
 import type { FurniturePack, PackItem, PackPart } from "./packs.ts";
 
 import { FORK_PACK_ID } from "./own-models.ts";
@@ -35,7 +36,7 @@ function sofaParts(seats: number, o: { arm?: number; legH?: number; back?: numbe
   for (const sx of [-1, 1]) {
     const x = sx * (0.5 - arm / 2);
     parts.push(box(x, 0, arm, 1, legH, 0.6, "fabric"));
-    if (o.rolled) parts.push(cyl(x, 0, arm * 1.25, 1, legH + 0.5, 0.18, "fabric", { axis: "z" }));
+    if (o.rolled) parts.push(cyl(x, 0, arm, 1, legH + 0.5, 0.18, "fabric", { axis: "z" }));
   }
   parts.push(box(0, -0.5 + backD / 2, inner, backD, legH, 0.86 - legH, "fabric"));
   const w = inner / seats;
@@ -139,7 +140,7 @@ const ITEMS: Item[] = [
       ...[-1, 1].map((sz) => box(0, sz * 0.48, 1, 0.04, 0.97, 0.03, "wood")),
     ],
   },
-  { id: "daybed", en: "Daybed", de: "Tagesbett", size: [1.0, 2.0, 0.8], group: "bed", room: ["living", "office", "bedroom"], tags: ["bed", "couch", "guest"], parts: [...legs(0.04, 0.15), box(0, 0, 1, 1, 0.15, 0.2, "wood"), box(0, 0.02, 0.94, 0.94, 0.35, 0.2, "white", { edges: "faint" }), box(-0.47, 0, 0.06, 1, 0.15, 0.85, "wood"), ...[-0.3, 0.05, 0.38].map((z) => box(-0.36, z, 0.16, 0.3, 0.55, 0.3, "cushion", { edges: "faint" }))] },
+  { id: "daybed", en: "Daybed", de: "Tagesbett", size: [1.0, 2.0, 0.8], group: "bed", room: ["living", "office", "bedroom"], tags: ["bed", "couch", "guest"], parts: [...legs(0.04, 0.15), box(0, 0, 1, 1, 0.15, 0.2, "wood"), box(0, 0.02, 0.94, 0.94, 0.35, 0.2, "white", { edges: "faint" }), box(-0.47, 0, 0.06, 1, 0.15, 0.85, "wood"), ...[-0.3, 0.02, 0.33].map((z) => box(-0.36, z, 0.16, 0.3, 0.55, 0.3, "cushion", { edges: "faint" }))] },
   {
     id: "crib",
     en: "Baby crib",
@@ -149,10 +150,10 @@ const ITEMS: Item[] = [
     room: ["kids", "bedroom"],
     tags: ["cot", "baby"],
     parts: [
-      ...legs(0.02, 0.2, "white", false, 0.05),
+      ...legs(0.03, 0.2, "white", false, 0.05),
       box(0, 0, 1, 1, 0.2, 0.06, "white"),
       box(0, 0, 0.94, 0.96, 0.26, 0.12, "cushion"),
-      ...[-1, 1].map((sz) => box(0, sz * 0.49, 1, 0.03, 0.2, 0.8, "white", { edges: true })),
+      ...[-1, 1].map((sz) => box(0, sz * 0.485, 1, 0.03, 0.2, 0.8, "white", { edges: true })),
       ...[-1, 1].flatMap((sx) => [box(sx * 0.48, 0, 0.04, 1, 0.94, 0.06, "white"), ...[-0.3, -0.1, 0.1, 0.3].map((z) => box(sx * 0.48, z, 0.03, 0.03, 0.26, 0.68, "white"))]),
     ],
   },
@@ -470,7 +471,7 @@ const ITEMS: Item[] = [
     wall_y: 0.3,
     electric: true,
     slots: [slot("switch", "Switch", "Schalter", ["switch", "light", "input_boolean"])],
-    parts: [box(0, 0, 1, 1, 0, 1, "white", { edges: "faint" }), cyl(0.25, 0.5, 0.15, 0.05, 0.7, 0.15, "#3dff8a", { axis: "z", ...bind("switch", "glow") })],
+    parts: [box(0, 0, 1, 1, 0, 1, "white", { edges: "faint" }), cyl(0.25, 0.475, 0.15, 0.05, 0.7, 0.15, "#3dff8a", { axis: "z", ...bind("switch", "glow") })],
   },
   {
     id: "hub",
@@ -521,7 +522,7 @@ const ITEMS: Item[] = [
     tags: ["nas", "synology", "storage", "server"],
     electric: true,
     slots: [slot("status", "Status", "Status", ["binary_sensor", "sensor"])],
-    parts: [box(0, 0, 1, 1, 0, 1, "dark", { edges: true }), ...[-0.27, -0.09, 0.09, 0.27].map((x) => box(x, 0.48, 0.16, 0.04, 0.12, 0.76, "dark", { edges: "faint" })), ...[-0.27, -0.09, 0.09, 0.27].map((x) => box(x, 0.5, 0.04, 0.02, 0.85, 0.04, "#3dff8a", bind("status", "blink")))],
+    parts: [box(0, 0, 1, 1, 0, 1, "dark", { edges: true }), ...[-0.27, -0.09, 0.09, 0.27].map((x) => box(x, 0.48, 0.16, 0.04, 0.12, 0.76, "dark", { edges: "faint" })), ...[-0.27, -0.09, 0.09, 0.27].map((x) => box(x, 0.49, 0.04, 0.02, 0.85, 0.04, "#3dff8a", bind("status", "blink")))],
   },
   {
     id: "server_rack",
@@ -587,7 +588,7 @@ const ITEMS: Item[] = [
     mount: "wall",
     wall_y: 1.3,
     slots: [slot("ding", "Button pressed", "Klingel gedrückt", ["binary_sensor", "event", "sensor"])],
-    parts: [box(0, 0, 1, 1, 0, 1, "dark", { edges: "faint" }), cyl(0, 0.5, 0.5, 0.1, 0.62, 0.22, "dark", { axis: "z" }), cyl(0, 0.5, 0.5, 0.1, 0.15, 0.22, "#37e0ff", { axis: "z", ...bind("ding", "glow") })],
+    parts: [box(0, 0, 1, 1, 0, 1, "dark", { edges: "faint" }), cyl(0, 0.45, 0.5, 0.1, 0.62, 0.22, "dark", { axis: "z" }), cyl(0, 0.45, 0.5, 0.1, 0.15, 0.22, "#37e0ff", { axis: "z", ...bind("ding", "glow") })],
   },
   {
     id: "garage_opener",
@@ -658,7 +659,7 @@ const ITEMS: Item[] = [
     mount: "surface",
     electric: true,
     slots: [slot("player", "Media player", "Mediaplayer", ["media_player"])],
-    parts: [box(0, 0, 1, 1, 0, 1, "dark", { edges: "faint" }), box(0, 0.5, 0.1, 0.02, 0.4, 0.2, "#37e0ff", bind("player", "glow"))],
+    parts: [box(0, 0, 1, 1, 0, 1, "dark", { edges: "faint" }), box(0, 0.49, 0.1, 0.02, 0.4, 0.2, "#37e0ff", bind("player", "glow"))],
   },
   {
     id: "game_console",
@@ -697,7 +698,7 @@ const ITEMS: Item[] = [
     mount: "surface",
     electric: true,
     slots: [slot("door", "Door sensor", "Türsensor", ["binary_sensor"]), slot("power", "Running (switch or power)", "Läuft (Schalter oder Leistung)", ["switch", "sensor", "binary_sensor"])],
-    parts: [box(0, 0, 1, 0.96, 0, 1, "white", { edges: true }), box(-0.12, 0.49, 0.74, 0.03, 0.06, 0.88, "dark", { edges: "faint", ...bind("door", "open", { hinge: "left" }) }), box(0.38, 0.49, 0.2, 0.02, 0.15, 0.7, "#ffd25a", bind("power", "glow"))],
+    parts: [box(0, 0, 1, 0.96, 0, 1, "white", { edges: true }), box(-0.12, 0.485, 0.74, 0.03, 0.06, 0.88, "dark", { edges: "faint", ...bind("door", "open", { hinge: "left" }) }), box(0.38, 0.49, 0.2, 0.02, 0.15, 0.7, "#ffd25a", bind("power", "glow"))],
   },
   {
     id: "ev_bike_charger",
@@ -711,8 +712,9 @@ const ITEMS: Item[] = [
     wall_y: 0.8,
     electric: true,
     slots: [slot("charging", "Charging", "Lädt", ["switch", "binary_sensor", "sensor"])],
-    parts: [box(0, 0, 1, 1, 0, 1, "dark", { edges: "faint" }), box(0, 0.5, 0.5, 0.04, 0.4, 0.2, "#3dff8a", bind("charging", "glow"))],
-  },
+    parts: [box(0, 0, 1, 1, 0, 1, "dark", { edges: "faint" }), box(0, 0.48, 0.5, 0.04, 0.4, 0.2, "#3dff8a", bind("charging", "glow"))],
+  },  // plants (fork-plants.ts)
+  ...PLANTS,
 ];
 
 /** The library as a pack (always installed in the fork). */
