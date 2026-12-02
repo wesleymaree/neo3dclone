@@ -219,6 +219,11 @@ export function isPackSensor(type: string): boolean {
   return packItem(type)?.family === "sensor" || /:(\w+_sensor|door_contact|presence_mmwave)$/.test(type);
 }
 
+/** A pack's camera model (fork): it is linked to a camera entity, and a tap shows the camera's picture. */
+export function isPackCamera(type: string): boolean {
+  return isPackType(type) && packItem(type)?.family === "camera";
+}
+
 /** A robot vacuum: the built-in dock, or one from a pack (the smart home pack's robot with its dock, #470). */
 export function isRobotVacuum(type: string): boolean {
   return type === "robot_vacuum" || (isPackType(type) && type.endsWith(":robot_vacuum"));

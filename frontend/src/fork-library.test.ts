@@ -84,3 +84,14 @@ test("the double glass door's panes part to both sides with one sensor; Sonoff d
   assert.ok(sonoff.length >= 18);
   assert.ok(sonoff.every((it) => it.name.en.startsWith("Sonoff")));
 });
+
+test("camera models are cameras: they take a camera entity and a tap shows its picture", async () => {
+  const { isPackCamera } = await import("./packs.ts");
+  setPacks([FORK_LIBRARY]);
+  const cams = FORK_LIBRARY.items.filter((it) => it.family === "camera");
+  assert.ok(cams.length >= 10);
+  for (const it of cams) assert.ok(isPackCamera(packType(FORK_PACK_ID, it.id)) && it.electric, it.id);
+  assert.ok(!isPackCamera(packType(FORK_PACK_ID, "smart_speaker")));
+  assert.ok(!isPackCamera("camera_wall"));
+  setPacks([]);
+});

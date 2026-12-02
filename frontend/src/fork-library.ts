@@ -5,7 +5,7 @@
 // ring glows while it plays, a status light shows ok / off / a fault.
 
 import type { PackSlot, PartBind } from "./live-parts.ts";
-import { GLASS_DOORS, SONOFF } from "./fork-extra.ts";
+import { CAMERAS, GLASS_DOORS, SONOFF } from "./fork-extra.ts";
 import { PLANTS } from "./fork-plants.ts";
 import type { FurniturePack, PackItem, PackPart } from "./packs.ts";
 
@@ -772,6 +772,7 @@ const ITEMS: Item[] = [
   // glass sliding doors and Sonoff devices (fork-extra.ts)
   ...GLASS_DOORS,
   ...SONOFF,
+  ...CAMERAS,
   // plants (fork-plants.ts)
   ...PLANTS,
 ];

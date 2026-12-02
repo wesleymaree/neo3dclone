@@ -7,6 +7,7 @@ import type { PackItem, PackPart } from "./packs.ts";
 type Extra = Partial<PackPart>;
 const box = (x: number, z: number, w: number, d: number, y: number, h: number, color: string, extra: Extra = {}): PackPart => ({ shape: "box", x, z, w, d, y, h, color, ...extra });
 const cyl = (x: number, z: number, w: number, d: number, y: number, h: number, color: string, extra: Extra = {}): PackPart => ({ shape: "cyl", x, z, w, d, y, h, color, ...extra });
+const loft = (x: number, z: number, w: number, d: number, y: number, h: number, color: string, top: { tx?: number; tz?: number; tw?: number; td?: number }, extra: Extra = {}): PackPart => ({ shape: "loft", x, z, w, d, y, h, color, ...top, ...extra });
 const bind = (slot: string, kind: PartBind["kind"], more: Partial<PartBind> = {}): { bind: PartBind } => ({ bind: { slot, kind, ...more } });
 const slot = (id: string, en: string, de: string, domains?: string[]): PackSlot => ({ id, name: { en, de }, ...(domains ? { domains } : {}) });
 
@@ -363,5 +364,118 @@ export const SONOFF: Item[] = [
     electric: true,
     slots: [slot("camera", "Camera or motion", "Kamera oder Bewegung", ["camera", "binary_sensor"])],
     parts: [cyl(0, 0, 1, 1, 0, 0.35, SONOFF_WHITE, { edges: "faint" }), cyl(0, 0, 0.9, 0.9, 0.35, 0.6, SONOFF_WHITE, { edges: "faint" }), cyl(0, 0.4, 0.45, 0.2, 0.5, 0.35, SONOFF_DARK, { axis: "z" }), cyl(0, 0.45, 0.1, 0.1, 0.8, 0.06, LED_BLUE, { axis: "z", ...bind("camera", "glow") })],
+  }),
+];
+
+// ---------------------------------------------------------------- cameras: linked to a camera entity, a tap shows its picture
+const cam = (it: Item): Item => ({ ...it, group: "tech", family: "camera", electric: true, tags: ["camera", "kamera", "cctv", "security", ...(it.tags ?? [])] });
+const LENS = "#0b111f";
+const HOUSING = "#e9e9e6";
+
+export const CAMERAS: Item[] = [
+  cam({
+    id: "camera_dome",
+    en: "Dome camera (ceiling)",
+    de: "Dome-Kamera (Decke)",
+    size: [0.14, 0.14, 0.1],
+    room: [],
+    tags: ["dome", "ceiling"],
+    mount: "ceiling",
+    parts: [cyl(0, 0, 1, 1, 0.7, 0.3, HOUSING, { edges: "faint" }), loft(0, 0, 0.55, 0.55, 0.15, 0.55, "#2a3040", { tw: 0.85, td: 0.85 }), cyl(0, 0, 0.4, 0.4, 0, 0.15, "#2a3040"), cyl(0.1, 0.1, 0.18, 0.18, 0.05, 0.12, LENS)],
+  }),
+  cam({
+    id: "camera_bullet",
+    en: "Bullet camera (wall, outdoor)",
+    de: "Bullet-Kamera (Wand, außen)",
+    size: [0.09, 0.3, 0.12],
+    room: ["garden", "garage"],
+    tags: ["bullet", "outdoor", "wall"],
+    mount: "wall",
+    wall_y: 2.4,
+    parts: [box(0, -0.42, 0.9, 0.16, 0.1, 0.8, HOUSING, { edges: "faint" }), box(0, -0.25, 0.3, 0.25, 0.4, 0.15, HOUSING), cyl(0, 0.12, 0.9, 0.7, 0.3, 0.55, HOUSING, { axis: "z", edges: "faint" }), box(0, 0.12, 1, 0.75, 0.82, 0.08, HOUSING), cyl(0, 0.48, 0.5, 0.04, 0.4, 0.38, LENS, { axis: "z" })],
+  }),
+  cam({
+    id: "camera_turret",
+    en: "Turret camera (eyeball)",
+    de: "Turret-Kamera (Augapfel)",
+    size: [0.12, 0.12, 0.11],
+    room: [],
+    tags: ["turret", "eyeball", "ceiling"],
+    mount: "ceiling",
+    parts: [cyl(0, 0, 1, 1, 0.8, 0.2, HOUSING, { edges: "faint" }), cyl(0, 0, 0.75, 0.75, 0.15, 0.65, HOUSING, { edges: "faint" }), cyl(0, 0.2, 0.3, 0.4, 0.2, 0.3, LENS, { axis: "z" })],
+  }),
+  cam({
+    id: "camera_ptz",
+    en: "PTZ camera (pan-tilt-zoom, outdoor)",
+    de: "PTZ-Kamera (schwenk-, neig- und zoombar, außen)",
+    size: [0.22, 0.3, 0.32],
+    room: ["garden", "garage"],
+    tags: ["ptz", "pan tilt zoom", "outdoor"],
+    mount: "wall",
+    wall_y: 2.6,
+    parts: [box(0, -0.45, 0.5, 0.1, 0.5, 0.45, HOUSING, { edges: "faint" }), box(0, -0.2, 0.25, 0.45, 0.82, 0.12, HOUSING), cyl(0, 0.15, 0.6, 0.6, 0.62, 0.32, HOUSING, { edges: "faint" }), loft(0, 0.15, 0.3, 0.3, 0.12, 0.5, "#2a3040", { tw: 0.6, td: 0.6 }), cyl(0, 0.15, 0.3, 0.3, 0.02, 0.1, "#2a3040"), cyl(0, 0.28, 0.2, 0.06, 0.18, 0.2, LENS, { axis: "z" })],
+  }),
+  cam({
+    id: "camera_indoor_cube",
+    en: "Indoor camera (cube)",
+    de: "Innenkamera (Würfel)",
+    size: [0.06, 0.06, 0.1],
+    room: ["living", "hall", "kids", "office"],
+    tags: ["indoor", "wyze", "cube"],
+    mount: "surface",
+    parts: [box(0, 0, 0.8, 0.8, 0, 0.15, HOUSING, { edges: "faint" }), box(0, 0, 0.2, 0.2, 0.15, 0.25, HOUSING), box(0, 0, 1, 1, 0.4, 0.6, HOUSING, { edges: "faint" }), cyl(0, 0.48, 0.55, 0.04, 0.5, 0.35, LENS, { axis: "z" })],
+  }),
+  cam({
+    id: "camera_indoor_pan",
+    en: "Indoor pan-tilt camera",
+    de: "Schwenkbare Innenkamera",
+    size: [0.09, 0.09, 0.12],
+    room: ["living", "hall", "kids", "office"],
+    tags: ["indoor", "pan tilt", "tapo", "ezviz"],
+    mount: "surface",
+    parts: [cyl(0, 0, 1, 1, 0, 0.45, HOUSING, { edges: "faint" }), cyl(0, 0, 0.9, 0.9, 0.45, 0.55, HOUSING, { edges: "faint" }), cyl(0, 0.36, 0.45, 0.25, 0.55, 0.3, LENS, { axis: "z" })],
+  }),
+  cam({
+    id: "camera_floodlight",
+    en: "Floodlight camera",
+    de: "Flutlicht-Kamera",
+    size: [0.36, 0.18, 0.2],
+    room: ["garden", "garage"],
+    tags: ["floodlight", "outdoor", "light", "ring"],
+    mount: "wall",
+    wall_y: 2.6,
+    parts: [box(0, -0.42, 0.25, 0.16, 0.4, 0.6, "#2a3040", { edges: "faint" }), ...[-1, 1].map((sx) => loft(sx * 0.3, 0.1, 0.35, 0.6, 0.45, 0.5, "#2a3040", { tx: sx * 0.31, tz: 0.15, tw: 0.38, td: 0.6 }, { edges: "faint" })), ...[-1, 1].map((sx) => box(sx * 0.32, 0.43, 0.34, 0.1, 0.5, 0.4, "#ffe8a0")), cyl(0, 0.25, 0.25, 0.5, 0.05, 0.3, "#2a3040", { axis: "z" }), cyl(0, 0.46, 0.15, 0.06, 0.08, 0.22, LENS, { axis: "z" })],
+  }),
+  cam({
+    id: "camera_battery_solar",
+    en: "Battery camera with solar panel",
+    de: "Akku-Kamera mit Solarpanel",
+    size: [0.14, 0.2, 0.3],
+    room: ["garden", "garage"],
+    tags: ["battery", "solar", "wireless", "outdoor", "eufy", "blink"],
+    mount: "wall",
+    wall_y: 2.4,
+    parts: [box(0, -0.45, 0.6, 0.1, 0.1, 0.3, HOUSING), box(0, 0.1, 0.9, 0.55, 0.05, 0.35, HOUSING, { edges: "faint" }), cyl(0, 0.38, 0.35, 0.05, 0.13, 0.2, LENS, { axis: "z" }), loft(0, -0.2, 0.15, 0.15, 0.4, 0.2, "metal", { tz: -0.1, tw: 0.1, td: 0.1 }), loft(0, -0.05, 1, 0.5, 0.6, 0.4, "#1d2b4a", { tz: 0.15, tw: 1, td: 0.3 }, { edges: true })],
+  }),
+  cam({
+    id: "camera_doorbell",
+    en: "Doorbell camera",
+    de: "Türklingel-Kamera",
+    size: [0.06, 0.03, 0.14],
+    room: ["hall", "garden"],
+    tags: ["doorbell", "ring", "video doorbell", "bell"],
+    mount: "wall",
+    wall_y: 1.3,
+    parts: [box(0, 0, 1, 1, 0, 1, "#1d1f24", { edges: "faint" }), cyl(0, 0.45, 0.55, 0.1, 0.65, 0.22, LENS, { axis: "z" }), cyl(0, 0.45, 0.5, 0.1, 0.15, 0.22, "#37e0ff", { axis: "z" })],
+  }),
+  cam({
+    id: "camera_baby_monitor",
+    en: "Baby monitor camera",
+    de: "Babyphone-Kamera",
+    size: [0.1, 0.1, 0.18],
+    room: ["kids", "bedroom"],
+    tags: ["baby", "monitor", "nursery", "babyphone"],
+    mount: "surface",
+    parts: [cyl(0, 0, 1, 1, 0, 0.12, HOUSING, { edges: "faint" }), cyl(0, 0, 0.18, 0.18, 0.12, 0.4, HOUSING), cyl(0, 0, 0.8, 0.8, 0.52, 0.48, HOUSING, { edges: "faint" }), cyl(0, 0.35, 0.4, 0.3, 0.62, 0.25, LENS, { axis: "z" })],
   }),
 ];

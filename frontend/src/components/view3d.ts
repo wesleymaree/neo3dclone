@@ -3392,6 +3392,8 @@ export class Fp3dView3d extends LitElement {
       if (sp.popup) targets.set(sp.furnitureId, `popup:${sp.popup}`);
     }
     this.watchCameras(this.cameraScreens > 0 || !!this._through || this.cameraWall || this.projecting);
+    // fork: a camera's look (a model that stands for its pin, #779) opens the camera like the pin does
+    for (const floor of b.floors) for (const f of floor.furniture) if (f.look_of?.startsWith("camera.") && !targets.has(f.id)) targets.set(f.id, f.look_of);
     return { markers, consumers, screens, targets };
   }
 
