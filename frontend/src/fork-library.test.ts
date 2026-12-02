@@ -74,3 +74,13 @@ test("the library's plants are plants: the watering alert works on each", async 
   assert.ok(!isPackPlant(packType(FORK_PACK_ID, "sofa_two")));
   setPacks([]);
 });
+
+test("the double glass door's panes part to both sides with one sensor; Sonoff devices are tagged", () => {
+  const door = FORK_LIBRARY.items.find((it) => it.id === "glass_slide_double")!;
+  const groups = [...liveGroups(door.parts).values()];
+  assert.deepEqual(groups.map((g) => g.bind.slot), ["door", "door"]);
+  assert.deepEqual(groups.map((g) => Math.sign(g.bind.amount ?? 0)).sort(), [-1, 1]);
+  const sonoff = FORK_LIBRARY.items.filter((it) => it.tags?.includes("sonoff"));
+  assert.ok(sonoff.length >= 18);
+  assert.ok(sonoff.every((it) => it.name.en.startsWith("Sonoff")));
+});

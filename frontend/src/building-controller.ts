@@ -5,7 +5,7 @@ import type { ReactiveController, ReactiveControllerHost } from "lit";
 import { fetchBuilding, isStalePlan, listModels, listPacks, listPlans, MAIN_PLAN, saveBuilding, subscribeBuilding, subscribePlans, type PlanEntry } from "./api.ts";
 import { initDiagnostics } from "./diagnostics.ts";
 import { normalizeBuilding, type Building } from "./model.ts";
-import { FORK_LIBRARY } from "./fork-library.ts";
+import { loadLibrary } from "./load-library.ts";
 import { modelsPack } from "./own-models.ts";
 import { setPacks, type FurniturePack } from "./packs.ts";
 import type { HomeAssistant } from "./types.ts";
@@ -321,17 +321,17 @@ export class BuildingController implements ReactiveController {
   async reloadPacks(): Promise<void> {
     if (!this.hass) return;
     try {
-      const [packs, models] = await Promise.all([listPacks(this.hass), listModels(this.hass).catch(() => [])]);
+      const [packs, models, library] = await Promise.all([listPacks(this.hass), listModels(this.hass).catch(() => []), loadLibrary().catch(() => null)]);
       // fork: the imported 3D models come as one local pack
       const own = modelsPack(models);
       // fork: the built-in library is always there, beside the installed packs and the own models
-      this.packs = [...packs, FORK_LIBRARY, ...(own ? [own] : [])];
+      this.packs = [...packs, ...(library ? [library] : []), ...(own ? [own] : [])];
       this.packTries = 0;
     } catch (err) {
       // a backend without packs (before a restart) has none; any other failure – the list is large, the connection
       // was busy or just coming back – must not empty the library: what was loaded stays, and it is asked again
       // (the stairs and every other pack were gone until a lucky reload, #1229)
-      if ((err as { code?: string } | null)?.code === "unknown_command") this.packs = [FORK_LIBRARY];
+      if ((err as { code?: string } | null)?.code === "unknown_command") this.packs = [];
       else if (this.packTries < 4) {
         const wait = [1500, 4000, 10000, 30000][this.packTries++];
         clearTimeout(this.packTimer);
