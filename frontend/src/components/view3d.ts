@@ -118,7 +118,7 @@ import { roomsOnly, shownRoomIds } from "../rooms-filter.ts";
 import { formatNumber, translate, type I18nKey } from "../i18n.ts";
 import { furnitureShown, showIfSignature } from "../show-if.ts";
 import { fireworkNow, lawnSnow, roofLightsOn, snowLevel, winterOf } from "../winter.ts";
-import { getPacks, isPackCamera, isPackCooktop, isPackHeater, isPackType, isRobotVacuum, mountBase, packItem, packRobotCentre, packMotion, packName, packSpinAxis, packsVersion } from "../packs.ts";
+import { getPacks, isPackCamera, isPackClimateDisplay, isPackCooktop, isPackHeater, isPackType, isRobotVacuum, mountBase, packItem, packRobotCentre, packMotion, packName, packSpinAxis, packsVersion } from "../packs.ts";
 import { parkedVehicle, PRESENT_STATES, parkedVehicles, vehicleFurniture } from "../parking.ts";
 import { TRAIL_ICON, TRAIL_WINDOW_MS, trailEvents, trailPoints, trailSources, trailTime, type HistoryRow } from "../trail.ts";
 import { limitEffects, weatherEntity, weatherState } from "../weather.ts";
@@ -3099,6 +3099,15 @@ export class Fp3dView3d extends LitElement {
           }
           continue;
         }
+        // fork: a temperature and humidity sensor with a display shows both on its screen and its pin
+        if (isPackClimateDisplay(f.type)) {
+          const pin = this.climateDisplayItem(hass, floor, f, screens, taken);
+          if (pin) {
+            markers.push(pin);
+            targets.set(f.id, pin.id);
+          }
+          continue;
+        }
         if (GANG_TYPES.has(f.type)) {
           const pin = this.gangItem(hass, floor, f, consumers, screens, consumerSensors);
           if (pin) {
@@ -3518,6 +3527,53 @@ export class Fp3dView3d extends LitElement {
    * Wi-Fi access point (D582): its LED ring blue while it is online, red when it is gone, and its clients on the pin
    * (which then shows by itself). Water heater: it glows warm while it heats and tells its water temperature.
    */
+  /**
+   * Fork: a temperature and humidity sensor with a display – its two readings (each from its own slot; the item's own
+   * entity stands in for the temperature) drawn as a picture on its screen, and a small pin with both.
+   */
+  private climateDisplayItem(hass: HomeAssistant, floor: Floor, f: Furniture, screens: Map<string, ScreenState>, taken: Set<string>): (DeviceMarker & { fromFurniture: boolean }) | null {
+    const ref = (v: string | null | undefined) => (typeof v === "string" && v !== "none" && v ? v : null);
+    const tempId = ref(f.binds?.temperature) ?? ref(f.entity);
+    const humId = ref(f.binds?.humidity);
+    const reading = (id: string | null, digits: number, fallbackUnit: string) => {
+      const st = id ? hass.states[id] : undefined;
+      if (!st || isUnavailable(st)) return null;
+      const n = Number(st.state);
+      if (!Number.isFinite(n)) return null;
+      const unit = String(st.attributes.unit_of_measurement ?? fallbackUnit);
+      return { value: n.toLocaleString(hass.language, { minimumFractionDigits: digits, maximumFractionDigits: digits }), unit };
+    };
+    const t = reading(tempId, 1, "°C");
+    const hum = reading(humId, 0, "%");
+    const tempText = t ? `${t.value} ${t.unit}` : "–";
+    const humText = hum ? `${hum.value} ${hum.unit}` : "–";
+    if (tempId || humId) screens.set(f.id, { color: [0.55, 0.85, 1], level: 0.55, plain: true, picture: climatePicture(t ? `${t.value}°` : "–", hum ? `${hum.value}%` : "–") });
+    const id = tempId ?? humId;
+    if (!id || taken.has(id)) return null;
+    taken.add(id);
+    const room = floor.rooms.find((r) => r.points.length >= 3 && pointInPolygon([f.x, f.z], r.points));
+    return {
+      id,
+      floorId: floor.id,
+      roomId: room?.id ?? null,
+      x: f.x,
+      z: f.z,
+      y: markerHeight(f) + mountBase(floor, f),
+      icon: f.icon ? mdiIcon(f.icon) : mdiIcon("thermometer-water"),
+      name: f.name || entityName(hass, id),
+      ownName: f.name || undefined,
+      showName: !!f.show_name,
+      text: `${tempText} · ${humText}`,
+      active: false,
+      unavailable: !t && !hum,
+      glow: null,
+      furnitureId: f.id,
+      // a small bubble with both readings, always there
+      show: f.marker ?? "always",
+      fromFurniture: true,
+    };
+  }
+
   private techItem(hass: HomeAssistant, floor: Floor, f: Furniture, screens: Map<string, ScreenState>, taken: Set<string>): (DeviceMarker & { fromFurniture: boolean; energyDevice?: boolean }) | null {
     const ref = (v: EntityRef | undefined) => (typeof v === "string" && v !== "none" ? v : null);
     const main = ref(f.entity);
@@ -9375,4 +9431,44 @@ function readModuleFull(): string[] {
   } catch {
     return [];
   }
+}
+
+const climatePictures = new Map<string, string>();
+
+/**
+ * Fork: the display of a temperature and humidity sensor as a picture – the temperature large, the humidity under it
+ * with a drop, light on dark like an LCD. Kept per text, so an unchanged reading reuses its picture.
+ */
+function climatePicture(temp: string, hum: string): string {
+  const key = `${temp}|${hum}`;
+  const hit = climatePictures.get(key);
+  if (hit) return hit;
+  const c = document.createElement("canvas");
+  c.width = 256;
+  c.height = 200;
+  const g = c.getContext("2d");
+  if (!g) return "";
+  g.fillStyle = "#0d1626";
+  g.fillRect(0, 0, c.width, c.height);
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  g.fillStyle = "#e8f6ff";
+  g.font = "bold 84px system-ui, sans-serif";
+  g.fillText(temp, 128, 72);
+  g.fillStyle = "#6fc3ff";
+  g.font = "bold 54px system-ui, sans-serif";
+  const w = g.measureText(hum).width;
+  g.fillText(hum, 128 + 16, 158);
+  // a drop before the humidity (drawn, not an emoji: not every tablet has an emoji font)
+  const dx = 128 + 16 - w / 2 - 26;
+  g.beginPath();
+  g.moveTo(dx, 132);
+  g.bezierCurveTo(dx + 4, 146, dx + 16, 152, dx + 16, 164);
+  g.arc(dx, 164, 16, 0, Math.PI);
+  g.bezierCurveTo(dx - 16, 152, dx - 4, 146, dx, 132);
+  g.fill();
+  const url = c.toDataURL("image/png");
+  if (climatePictures.size > 200) climatePictures.clear();
+  climatePictures.set(key, url);
+  return url;
 }

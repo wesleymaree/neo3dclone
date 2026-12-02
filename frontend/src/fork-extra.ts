@@ -20,6 +20,26 @@ const LED_BLUE = "#37a5ff";
 const LED_GREEN = "#3dff8a";
 const LED_RED = "#ff3b4f";
 
+// ---------------------------------------------------------------- temperature & humidity sensors with a display
+// Both readings come from their own slots (the item's entity stands in for the temperature); the view draws them on
+// the screen part and in a small pin (view3d, climateDisplayItem). The thermometer and the drop glow with their sensor.
+const TEMP_SLOT = slot("temperature", "Temperature", "Temperatur", ["sensor", "climate"]);
+const HUM_SLOT = slot("humidity", "Humidity", "Luftfeuchte", ["sensor"]);
+function climateDisplay(it: Omit<Item, "group"> & { screen: PackPart; icons: [number, number] }): Item {
+  const { screen, icons, ...rest } = it;
+  // the thermometer left and the drop right, under the screen
+  const [y, s] = icons;
+  const z = Math.min(0.5 - 0.03, screen.z + screen.d / 2 - 0.03);
+  return {
+    ...rest,
+    group: "tech",
+    family: "climate_display",
+    tags: ["temperature", "humidity", "thermometer", "hygrometer", "temperatur", "luftfeuchte", "climate", "sensor", ...(rest.tags ?? [])],
+    slots: [TEMP_SLOT, HUM_SLOT],
+    parts: [...rest.parts, screen, box(-0.3, z, s, 0.06, y - s, s, "#ff6a4a", bind("temperature", "glow")), box(0.3, z, s, 0.06, y - s, s, "#37a5ff", bind("humidity", "glow"))],
+  };
+}
+
 // ---------------------------------------------------------------- glass sliding doors (open and shut with their sensor)
 export const GLASS_DOORS: Item[] = [
   {
@@ -258,19 +278,21 @@ export const SONOFF: Item[] = [
     family: "sensor",
     parts: [cyl(0, 0, 1, 1, 0, 0.7, SONOFF_WHITE, { edges: "faint" }), cyl(0, 0, 0.75, 0.75, 0.7, 0.3, SONOFF_WHITE)],
   }),
-  sonoff({
-    id: "sonoff_snzb02d",
-    en: "Sonoff SNZB-02D temperature & humidity (display)",
-    de: "Sonoff SNZB-02D Temperatur & Feuchte (Display)",
-    size: [0.065, 0.02, 0.065],
-    group: "tech",
-    room: [],
-    tags: ["snzb-02d", "snzb-02p", "temperature", "humidity", "lcd", "zigbee"],
-    mount: "wall",
-    wall_y: 1.5,
-    family: "sensor",
-    parts: [box(0, 0, 1, 1, 0, 1, SONOFF_WHITE, { edges: "faint" }), box(0, 0.45, 0.8, 0.1, 0.12, 0.76, "#c9d3c4", { edges: "faint" }), box(-0.15, 0.48, 0.35, 0.04, 0.5, 0.25, SONOFF_DARK)],
-  }),
+  sonoff(
+    climateDisplay({
+      id: "sonoff_snzb02d",
+      en: "Sonoff SNZB-02D temperature & humidity (display)",
+      de: "Sonoff SNZB-02D Temperatur & Feuchte (Display)",
+      size: [0.065, 0.02, 0.065],
+      room: [],
+      tags: ["snzb-02d", "snzb-02p", "lcd", "zigbee"],
+      mount: "wall",
+      wall_y: 1.5,
+      parts: [box(0, -0.1, 1, 0.8, 0, 1, SONOFF_WHITE, { edges: "faint" }), box(0, 0.4, 0.84, 0.15, 0.08, 0.84, "#c9d3c4", { edges: "faint" })],
+      screen: box(0, 0.46, 0.76, 0.06, 0.2, 0.7, "dark", { screen: true }),
+      icons: [0.12, 0.09],
+    }),
+  ),
   sonoff({
     id: "sonoff_snzb03",
     en: "Sonoff SNZB-03 motion sensor",
@@ -364,6 +386,59 @@ export const SONOFF: Item[] = [
     electric: true,
     slots: [slot("camera", "Camera or motion", "Kamera oder Bewegung", ["camera", "binary_sensor"])],
     parts: [cyl(0, 0, 1, 1, 0, 0.35, SONOFF_WHITE, { edges: "faint" }), cyl(0, 0, 0.9, 0.9, 0.35, 0.6, SONOFF_WHITE, { edges: "faint" }), cyl(0, 0.4, 0.45, 0.2, 0.5, 0.35, SONOFF_DARK, { axis: "z" }), cyl(0, 0.45, 0.1, 0.1, 0.8, 0.06, LED_BLUE, { axis: "z", ...bind("camera", "glow") })],
+  }),
+];
+
+export const CLIMATE_SENSORS: Item[] = [
+  climateDisplay({
+    id: "climate_sensor",
+    en: "Temperature & humidity sensor (display, wall)",
+    de: "Temperatur- & Feuchtesensor (Display, Wand)",
+    size: [0.07, 0.025, 0.07],
+    room: [],
+    mount: "wall",
+    wall_y: 1.5,
+    parts: [box(0, -0.1, 1, 0.8, 0, 1, "white", { edges: "faint" })],
+    screen: box(0, 0.4, 0.84, 0.2, 0.22, 0.7, "dark", { screen: true }),
+    icons: [0.14, 0.1],
+  }),
+  climateDisplay({
+    id: "climate_display_desk",
+    en: "Thermo-hygrometer (desk display)",
+    de: "Thermo-Hygrometer (Tischdisplay)",
+    size: [0.1, 0.05, 0.08],
+    room: ["living", "bedroom", "office", "kids", "kitchen"],
+    tags: ["desk", "table"],
+    mount: "surface",
+    // an upright display on a small foot
+    parts: [box(0, 0, 1, 1, 0, 0.08, "white", { edges: "faint" }), box(0, -0.1, 1, 0.5, 0.06, 0.94, "white", { edges: "faint" })],
+    screen: box(0, 0.19, 0.82, 0.08, 0.24, 0.66, "dark", { screen: true }),
+    icons: [0.16, 0.1],
+  }),
+  climateDisplay({
+    id: "climate_display_round",
+    en: "Round temperature & humidity display (wall)",
+    de: "Rundes Temperatur- & Feuchte-Display (Wand)",
+    size: [0.08, 0.025, 0.08],
+    room: [],
+    mount: "wall",
+    wall_y: 1.5,
+    parts: [cyl(0, -0.1, 1, 0.8, 0, 1, "white", { axis: "z", edges: "faint" })],
+    screen: box(0, 0.4, 0.6, 0.2, 0.25, 0.55, "dark", { screen: true }),
+    icons: [0.2, 0.08],
+  }),
+  climateDisplay({
+    id: "climate_display_large",
+    en: "Large climate display (e-ink, wall)",
+    de: "Großes Klima-Display (E-Ink, Wand)",
+    size: [0.14, 0.02, 0.1],
+    room: ["living", "hall", "kitchen", "office"],
+    tags: ["e-ink", "e-paper", "large"],
+    mount: "wall",
+    wall_y: 1.5,
+    parts: [box(0, -0.1, 1, 0.8, 0, 1, "#2a2d33", { edges: "faint" })],
+    screen: box(0, 0.4, 0.9, 0.2, 0.18, 0.76, "dark", { screen: true }),
+    icons: [0.14, 0.07],
   }),
 ];
 

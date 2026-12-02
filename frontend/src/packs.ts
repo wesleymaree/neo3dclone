@@ -219,6 +219,11 @@ export function isPackSensor(type: string): boolean {
   return packItem(type)?.family === "sensor" || /:(\w+_sensor|door_contact|presence_mmwave)$/.test(type);
 }
 
+/** A pack's temperature and humidity sensor with a display (fork): it shows both readings on its screen and its pin. */
+export function isPackClimateDisplay(type: string): boolean {
+  return isPackType(type) && packItem(type)?.family === "climate_display";
+}
+
 /** A pack's camera model (fork): it is linked to a camera entity, and a tap shows the camera's picture. */
 export function isPackCamera(type: string): boolean {
   return isPackType(type) && packItem(type)?.family === "camera";

@@ -101,3 +101,23 @@ test("camera models are cameras: they take a camera entity and a tap shows its p
   assert.ok(!isPackCamera("camera_wall"));
   setPacks([]);
 });
+
+test("temperature & humidity displays take both sensors apart and have a screen for the readings", async () => {
+  const { isPackClimateDisplay, packScreen } = await import("./packs.ts");
+  setPacks([FORK_LIBRARY]);
+  const displays = FORK_LIBRARY.items.filter((it) => it.family === "climate_display");
+  assert.ok(displays.length >= 5);
+  for (const it of displays) {
+    const type = packType(FORK_PACK_ID, it.id);
+    assert.ok(isPackClimateDisplay(type), it.id);
+    assert.deepEqual(it.slots?.map((x) => x.id), ["temperature", "humidity"], it.id);
+    assert.ok(packScreen(type), `${it.id}: a screen`);
+    // the screen stands in front of the body, so the whole picture shows
+    const screen = it.parts.find((p) => p.screen)!;
+    const front = screen.z + screen.d / 2;
+    for (const p of it.parts.filter((x) => !x.screen && !x.bind && x.y < screen.y + screen.h && x.y + x.h > screen.y && Math.abs(x.x) - x.w / 2 < Math.abs(screen.x) + screen.w / 2))
+      assert.ok(p.z + p.d / 2 <= front + 1e-6 && (p.shape !== "loft" || (p.tz ?? p.z) + (p.td ?? p.d) / 2 <= front + 1e-6), `${it.id}: body in front of the screen`);
+  }
+  assert.ok(displays.some((it) => it.id === "sonoff_snzb02d"));
+  setPacks([]);
+});

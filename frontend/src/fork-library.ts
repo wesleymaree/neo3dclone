@@ -5,7 +5,7 @@
 // ring glows while it plays, a status light shows ok / off / a fault.
 
 import type { PackSlot, PartBind } from "./live-parts.ts";
-import { CAMERAS, GLASS_DOORS, SONOFF } from "./fork-extra.ts";
+import { CAMERAS, CLIMATE_SENSORS, GLASS_DOORS, SONOFF } from "./fork-extra.ts";
 import { PLANTS } from "./fork-plants.ts";
 import type { FurniturePack, PackItem, PackPart } from "./packs.ts";
 
@@ -500,19 +500,6 @@ const ITEMS: Item[] = [
     parts: [cyl(0, 0, 1, 1, 0, 0.8, "white", { edges: "faint" }), cyl(0, 0, 0.5, 0.5, 0.8, 0.2, "#37a5ff", bind("leak", "glow"))],
   },
   {
-    id: "climate_sensor",
-    en: "Temperature & humidity sensor",
-    de: "Temperatur- & Feuchtesensor",
-    size: [0.06, 0.02, 0.06],
-    group: "tech",
-    room: [],
-    tags: ["temperature", "humidity", "climate", "sensor"],
-    mount: "wall",
-    wall_y: 1.5,
-    family: "sensor",
-    parts: [box(0, 0, 1, 1, 0, 1, "white", { edges: "faint" }), box(0, 0.45, 0.8, 0.1, 0.2, 0.6, "dark")],
-  },
-  {
     id: "smart_plug",
     en: "Smart plug",
     de: "Smarte Steckdose",
@@ -773,6 +760,7 @@ const ITEMS: Item[] = [
   ...GLASS_DOORS,
   ...SONOFF,
   ...CAMERAS,
+  ...CLIMATE_SENSORS,
   // plants (fork-plants.ts)
   ...PLANTS,
 ];
