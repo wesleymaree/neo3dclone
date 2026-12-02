@@ -2026,7 +2026,8 @@ function buildModel(buf: GeoBuffer, lines: LineBuffer, shadow: GeoBuffer, f: Fur
         // a motorised curtain's fabric or a roll-down screen's cloth is drawn with its cover's state (pushPackMotion);
         // a pack's robot vacuum drives around as the viewer's robot (pushPackRobot), only its dock stays here (#645)
         const motion = packMotion(f.type);
-        const own = motion ? (p: PackPart) => packMovingPart(motion, p) : isRobotVacuum(f.type) && !still ? packRobotPart : null;
+        // a picture (still) shows a curtain's fabric and a blind's cloth where they hang (fork)
+        const own = motion && !still ? (p: PackPart) => packMovingPart(motion, p) : isRobotVacuum(f.type) && !still ? packRobotPart : null;
         // turning fan blades are a model of their own the viewer turns (pushPackSpin, #1084); a picture keeps them
         // live parts (3.4) are models of their own too, moved by the viewer (pushPackLive); a picture keeps them
         const live = !still && hasLiveParts(item);
@@ -2303,7 +2304,7 @@ export function pushPackLamp(buf: GeoBuffer, item: PackItem, f: Pick<Furniture, 
  * drawn white: the viewer tints them. Null when the item has no such parts. A placed item's finish colours its doors
  * and fronts like the rest of it; their edges go to `lines`.
  */
-export function pushPackLive(buf: GeoBuffer, item: PackItem, w: number, d: number, h: number, key: string, placed: Pick<Furniture, "finish"> = {}, lines: LineBuffer = new LineBuffer()): { pivot: [number, number, number]; bind: PartBind; depth: number; rest: number } | null {
+export function pushPackLive(buf: GeoBuffer, item: PackItem, w: number, d: number, h: number, key: string, placed: Pick<Furniture, "finish"> = {}, lines: LineBuffer = new LineBuffer()): { pivot: [number, number, number]; bind: PartBind; depth: number; width: number; rest: number } | null {
   const W = Math.max(MIN_SIZE, w);
   const D = Math.max(MIN_SIZE, d);
   const H = Math.max(0.005, h);
@@ -2335,7 +2336,7 @@ export function pushPackLive(buf: GeoBuffer, item: PackItem, w: number, d: numbe
     finish = before;
   }
   // its own colour: what a status light or a glowing part shows while no entity is linked
-  return { pivot, bind, depth: D, rest: packColor(parts[0].color, false) ?? 0xffffff };
+  return { pivot, bind, depth: D, width: W, rest: packColor(parts[0].color, false) ?? 0xffffff };
 }
 
 /**

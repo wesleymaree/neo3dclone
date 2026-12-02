@@ -199,8 +199,9 @@ export type PackMotion = "curtain" | "screen";
 
 export function packMotion(type: string): PackMotion | null {
   if (!isPackType(type)) return null;
-  if (type.endsWith(":curtain_motor")) return "curtain";
-  if (type.endsWith(":screen_roll")) return "screen";
+  // fork: also ids that end in it ("sheer_curtain_motor", "blind_screen_roll"), so one pack can hold several
+  if (/[:_]curtain_motor$/.test(type)) return "curtain";
+  if (/[:_]screen_roll$/.test(type)) return "screen";
   return null;
 }
 

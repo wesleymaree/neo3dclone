@@ -7,6 +7,9 @@ import type { FurniturePack, PackItem, PackMesh, PackPart } from "./packs.ts";
 /** The local pack the imported models live in. */
 export const OWN_PACK_ID = "own.models";
 
+/** The fork's built-in library (fork-library.ts; its id lives here so the editor need not load the library). */
+export const FORK_PACK_ID = "fork.library";
+
 /** What an imported model is: decides what a linked entity does with it. */
 export const MODEL_KINDS = [
   "furniture",

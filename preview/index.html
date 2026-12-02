@@ -237,7 +237,8 @@
               const packs = await previewPacks();
               const known = new Set([...packs.flatMap((p) => p.items.map((it) => `pack:${p.id}:${it.id}`)), ...ownModels.map((m) => `pack:own.models:${m.id}`)]);
               const shown = structuredClone(building);
-              for (const f of shown.floors) f.furniture = f.furniture.filter((m) => !m.type.startsWith("pack:") || known.has(m.type));
+              // the fork's built-in library is part of the frontend: always known
+              for (const f of shown.floors) f.furniture = f.furniture.filter((m) => !m.type.startsWith("pack:") || m.type.startsWith("pack:fork.library:") || known.has(m.type));
               return { building: shown, revision };
             }
             case "neonplan3d/building/save":
