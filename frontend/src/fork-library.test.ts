@@ -89,8 +89,14 @@ test("camera models are cameras: they take a camera entity and a tap shows its p
   const { isPackCamera } = await import("./packs.ts");
   setPacks([FORK_LIBRARY]);
   const cams = FORK_LIBRARY.items.filter((it) => it.family === "camera");
-  assert.ok(cams.length >= 10);
+  assert.ok(cams.length >= 15);
   for (const it of cams) assert.ok(isPackCamera(packType(FORK_PACK_ID, it.id)) && it.electric, it.id);
+  // every camera has a motion slot whose light glows, and there are wall-mounted ones
+  for (const it of cams) {
+    assert.deepEqual(it.slots?.map((x) => x.id), ["motion"], it.id);
+    assert.ok(it.parts.some((p) => p.bind?.slot === "motion" && p.bind.kind === "glow"), it.id);
+  }
+  assert.ok(cams.filter((it) => it.mount === "wall").length >= 9);
   assert.ok(!isPackCamera(packType(FORK_PACK_ID, "smart_speaker")));
   assert.ok(!isPackCamera("camera_wall"));
   setPacks([]);

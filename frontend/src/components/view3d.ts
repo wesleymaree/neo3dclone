@@ -118,7 +118,7 @@ import { roomsOnly, shownRoomIds } from "../rooms-filter.ts";
 import { formatNumber, translate, type I18nKey } from "../i18n.ts";
 import { furnitureShown, showIfSignature } from "../show-if.ts";
 import { fireworkNow, lawnSnow, roofLightsOn, snowLevel, winterOf } from "../winter.ts";
-import { getPacks, isPackCooktop, isPackHeater, isPackType, isRobotVacuum, mountBase, packItem, packRobotCentre, packMotion, packName, packSpinAxis, packsVersion } from "../packs.ts";
+import { getPacks, isPackCamera, isPackCooktop, isPackHeater, isPackType, isRobotVacuum, mountBase, packItem, packRobotCentre, packMotion, packName, packSpinAxis, packsVersion } from "../packs.ts";
 import { parkedVehicle, PRESENT_STATES, parkedVehicles, vehicleFurniture } from "../parking.ts";
 import { TRAIL_ICON, TRAIL_WINDOW_MS, trailEvents, trailPoints, trailSources, trailTime, type HistoryRow } from "../trail.ts";
 import { limitEffects, weatherEntity, weatherState } from "../weather.ts";
@@ -3265,6 +3265,10 @@ export class Fp3dView3d extends LitElement {
         if (st && !faces.length && packed?.family === "towel_radiator" && isActive(st)) {
           screens.set(f.id, { color: [1, 0.55, 0.25], level: 0.85, faces: [{ part: "all", color: [1, 0.55, 0.25], level: 0.85 }] });
         }
+        // fork: a camera model linked to its camera – its motion sensor pops up the picture on a new detection
+        const cameraModel = isPackCamera(f.type) && !!link.entity?.startsWith("camera.");
+        const motion = cameraModel ? f.binds?.motion : undefined;
+        if (cameraModel && motion && link.entity) this.popOnDetection(hass, link.entity, [motion]);
         if (placed.has(id)) continue;
         taken.add(id);
         const kind = link.entity ? kindOf(link.entity) : null;
@@ -3308,8 +3312,9 @@ export class Fp3dView3d extends LitElement {
           // inverter, battery, wallbox: their own text (watts, charge, status) is always worth a pin
           energyDevice: f.type === "inverter" || f.type === "home_battery" || f.type === "wallbox" || f.type === "meter" || !!car || !!extraSensor,
           ...(standby ? { standby } : {}),
-          // Auto Pro: the car's charge and range are the point of the pin – shown in full by default
-          show: f.marker ?? (car || hhText ? "always" : undefined),
+          // Auto Pro: the car's charge and range are the point of the pin – shown in full by default; a camera model
+          // linked to its camera always has its bubble, to tap it more easily (fork)
+          show: f.marker ?? (car || hhText || cameraModel ? "always" : undefined),
           fromFurniture: true,
         });
       }
@@ -6148,9 +6153,9 @@ export class Fp3dView3d extends LitElement {
   }
 
   /** A detection of the camera that just went on opens its picture as a pop-up for 20 s (#442), once per detection. */
-  private popOnDetection(hass: HomeAssistant, camera: string): void {
+  private popOnDetection(hass: HomeAssistant, camera: string, sensors: readonly string[] = cameraMotionSensors(hass, camera)): void {
     const now = this.now();
-    for (const id of cameraMotionSensors(hass, camera)) {
+    for (const id of sensors) {
       const st = hass.states[id];
       if (st?.state !== "on" || !st.last_changed) continue;
       const at = Date.parse(st.last_changed);
@@ -8303,7 +8308,7 @@ export class Fp3dView3d extends LitElement {
         right: 12px;
         bottom: calc(var(--fp3d-bottom-inset, 0px) + 64px);
         z-index: 5;
-        width: min(360px, 70vw);
+        width: min(280px, 64vw);
         border-radius: 14px;
         overflow: hidden;
         background: rgba(8, 16, 34, 0.9);
