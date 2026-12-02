@@ -68,6 +68,58 @@ function bedParts(o: { pillows: number; headH: number; legH?: number; upholstere
 
 type Item = Omit<PackItem, "name"> & { en: string; de: string };
 
+const DOOR_NAMES = { en: ["Left door", "Second door", "Third door", "Right door"], de: ["Linke Tür", "Zweite Tür", "Dritte Tür", "Rechte Tür"] };
+const doorName = (k: number, n: number, lang: "en" | "de") => (k === n - 1 ? DOOR_NAMES[lang][3] : DOOR_NAMES[lang][k]);
+
+/**
+ * A built-in wardrobe from floor to ceiling with `n` doors (fork): a carcass, a plinth, a filler panel up to the
+ * ceiling and its doors – hinged doors that open in pairs from the middle, or sliding doors on two tracks. Each door
+ * has its own slot: a contact sensor (or a cover) opens it.
+ */
+function builtInWardrobe(n: number, sliding: boolean): Item {
+  const w = 1 / n;
+  const slots = Array.from({ length: n }, (_, k) => slot(`door${k + 1}`, `${doorName(k, n, "en")} (sensor)`, `${doorName(k, n, "de")} (Sensor)`, ["binary_sensor", "cover"]));
+  const parts: PackPart[] = [
+    box(0, -0.04, 1, 0.92, 0, 0.92, "white", { edges: "faint" }),
+    // the filler panel closes the gap to the ceiling, the plinth sits back a little
+    box(0, 0, 1, 1, 0.92, 0.08, "white", { edges: "faint" }),
+    box(0, 0.38, 1, 0.12, 0, 0.03, "dark"),
+  ];
+  for (let k = 0; k < n; k++) {
+    const x = -0.5 + w * (k + 0.5);
+    const id = `door${k + 1}`;
+    if (sliding) {
+      // front and back tracks in turn; a door slides one door's width towards its middle neighbour
+      const front = k % 2 === 0;
+      const towards = n === 2 ? (k === 0 ? 1 : -1) : k < n / 2 ? 1 : -1;
+      const z = front ? 0.47 : 0.42;
+      const b = bind(id, "slide", { axis: "x", amount: towards * w * 0.95 });
+      parts.push(box(x, z, w, 0.04, 0.035, 0.885, "front", { edges: true, ...b }));
+      parts.push(box(x + (towards > 0 ? w * 0.4 : -w * 0.4), z + 0.025, 0.006, 0.01, 0.35, 0.25, "metal", b));
+    } else {
+      // pairs open from the middle; an odd door at the right end hinges on the right
+      const leftHinge = n % 2 === 1 && k === n - 1 ? false : k % 2 === 0;
+      const b = bind(id, "open", { hinge: leftHinge ? "left" : "right" });
+      parts.push(box(x, 0.48, w - 0.006, 0.04, 0.035, 0.885, "front", { edges: true, ...b }));
+      parts.push(box(x + (leftHinge ? w * 0.42 : -w * 0.42), 0.495, 0.008, 0.01, 0.36, 0.18, "metal", b));
+    }
+  }
+  const kind = sliding ? { en: "Built-in sliding wardrobe", de: "Einbau-Schwebetürenschrank" } : { en: "Built-in wardrobe", de: "Einbauschrank" };
+  return {
+    id: `built_in_wardrobe_${n}${sliding ? "_sliding" : ""}`,
+    en: `${kind.en}, ${n} doors (floor to ceiling)`,
+    de: `${kind.de}, ${n} Türen (raumhoch)`,
+    size: [n * (sliding ? 0.75 : 0.5), 0.62, 2.5],
+    group: "storage",
+    room: ["bedroom", "hall", "kids", "office"],
+    tags: ["wardrobe", "closet", "built-in", "einbauschrank", "kleiderschrank", "floor to ceiling", "raumhoch", ...(sliding ? ["sliding door", "schwebetür"] : [])],
+    family: sliding ? "built_in_wardrobe_sliding" : "built_in_wardrobe",
+    variant: { en: `${n} doors`, de: `${n} Türen` },
+    slots,
+    parts,
+  };
+}
+
 const ITEMS: Item[] = [
   // ---------------------------------------------------------------- sofas and seating
   { id: "sofa_two", en: "Two-seater sofa", de: "Zweisitzer-Sofa", size: [1.6, 0.88, 0.82], group: "sofa", room: ["living"], tags: ["couch", "loveseat"], parts: sofaParts(2) },
@@ -713,7 +765,10 @@ const ITEMS: Item[] = [
     electric: true,
     slots: [slot("charging", "Charging", "Lädt", ["switch", "binary_sensor", "sensor"])],
     parts: [box(0, 0, 1, 1, 0, 1, "dark", { edges: "faint" }), box(0, 0.48, 0.5, 0.04, 0.4, 0.2, "#3dff8a", bind("charging", "glow"))],
-  },  // plants (fork-plants.ts)
+  },  // built-in wardrobes, floor to ceiling
+  ...[2, 3, 4].map((n) => builtInWardrobe(n, false)),
+  ...[2, 3, 4].map((n) => builtInWardrobe(n, true)),
+  // plants (fork-plants.ts)
   ...PLANTS,
 ];
 
