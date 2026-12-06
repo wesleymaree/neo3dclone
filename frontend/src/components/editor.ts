@@ -179,10 +179,20 @@ import { packsVersion as libPacksVersion } from "../packs.ts";
 import type { WallMode } from "../viewer/viewer3d.ts";
 import { furnitureName } from "../furniture-names.ts";
 import { furnitureShown } from "../show-if.ts";
-import { furnitureSize, isElectric, isPackCamera, isPackHeater, isPackSensor, isPackType, isRobotVacuum, mountBase, packDisplay, packItem, packItemName, packMotion, packName, packSpinAxis, packType, setPacks, type FurniturePack } from "../packs.ts";
+import { furnitureSize, isElectric, isPackCamera, isPackClimateDisplay, isPackHeater, isPackSensor, isPackType, isRobotVacuum, mountBase, packDisplay, packItem, packItemName, packMotion, packName, packSpinAxis, packType, setPacks, type FurniturePack } from "../packs.ts";
 
 /** Items that can be fixed against moving. */
 type FixKind = "room" | "opening" | "furniture" | "device" | "wall" | "outdoor";
+
+/** Fork: a sensor that reads a temperature (°C, °F, K or the temperature class) – or a humidity (% or its class). */
+function isTemperature(hass: HomeAssistant, id: string): boolean {
+  const a = hass.states[id]?.attributes ?? {};
+  return a.device_class === "temperature" || /^°?[CFK]$|^°[CF]$/.test(String(a.unit_of_measurement ?? ""));
+}
+function isHumidity(hass: HomeAssistant, id: string): boolean {
+  const a = hass.states[id]?.attributes ?? {};
+  return a.device_class === "humidity" || (String(a.unit_of_measurement ?? "") === "%" && /humid|feucht|rh/i.test(id));
+}
 
 /** Fork: colours offered for door and window frames and door leaves (white to black, then woods). */
 const OPENING_SWATCHES = [
@@ -12100,6 +12110,14 @@ export class Fp3dEditor extends LitElement {
     </details>`;
   }
 
+  /** Fork: link an entity to one slot of a placed item (or take it away). */
+  private setBind(f: Furniture, slot: string, v: string | null): void {
+    const next = { ...(f.binds ?? {}) };
+    if (v && v !== "none") next[slot] = v;
+    else delete next[slot];
+    this.updateFurniture({ binds: Object.keys(next).length ? next : null });
+  }
+
   /** Entity filters per slot (kept, so the options list is built once per slot kind). */
   private slotFilters = new Map<string, (id: string) => boolean>();
 
@@ -12238,7 +12256,7 @@ export class Fp3dEditor extends LitElement {
             >
           </div>`
         : nothing}
-      ${isElectric(f.type) ? this.renderFurnitureLinks(f) : !NO_STATE_TYPES.has(f.type) ? html`<div class="fp3d-form fp3d-links">${this.renderStateLinks(f)}</div>` : nothing} ${GANG_TYPES.has(f.type) ? this.renderGangsForm(f) : nothing} ${TECH_TYPES.has(f.type) ? this.renderTechForm(f) : nothing} ${f.type === "parking" ? this.renderParkingForm(f) : nothing} ${f.type === "neon_sign" ? this.renderSignForm(f) : nothing} ${f.type === "waste_bin" || f.type === "mailbox" ? this.renderHouseholdForm(f) : this.renderHouseholdExtras(f)}
+      ${isElectric(f.type) || isPackClimateDisplay(f.type) ? this.renderFurnitureLinks(f) : !NO_STATE_TYPES.has(f.type) ? html`<div class="fp3d-form fp3d-links">${this.renderStateLinks(f)}</div>` : nothing} ${GANG_TYPES.has(f.type) ? this.renderGangsForm(f) : nothing} ${TECH_TYPES.has(f.type) ? this.renderTechForm(f) : nothing} ${f.type === "parking" ? this.renderParkingForm(f) : nothing} ${f.type === "neon_sign" ? this.renderSignForm(f) : nothing} ${f.type === "waste_bin" || f.type === "mailbox" ? this.renderHouseholdForm(f) : this.renderHouseholdExtras(f)}
       ${this.renderShowIf(f)}
       ${this.renderModuleFurnitureFields(f)}
       ${f.type.startsWith("pack:mastershort.vehicles:") && this.isAdmin
@@ -13221,7 +13239,16 @@ export class Fp3dEditor extends LitElement {
     const power = this.entityOptions((id) => this.isPowerSensor(id));
     const doorSensors = f.type === "fridge_smart" ? this.entityOptions((id) => id.startsWith("binary_sensor.")) : [];
     return html`<div class="fp3d-form fp3d-links">
-        ${f.type === "grid_point"
+        ${isPackClimateDisplay(f.type)
+          ? // fork: a temperature and humidity display takes its two sensors here (the same as its live-part slots)
+            html`${this.entitySelect(this.t("climate_temp_sensor"), f.binds?.temperature ?? (f.entity && f.entity !== "none" ? f.entity : null), undefined, this.entityOptions((id) => id.startsWith("sensor.") && isTemperature(hass, id)), (v) => {
+              // the temperature lives in its slot; an entity set before (in the item's own field) moves there
+              if (f.entity) this.updateFurniture({ entity: null });
+              this.setBind(f, "temperature", v);
+            })}
+              ${this.entitySelect(this.t("climate_hum_sensor"), f.binds?.humidity ?? null, undefined, this.entityOptions((id) => id.startsWith("sensor.") && isHumidity(hass, id)), (v) => this.setBind(f, "humidity", v))}
+              <p class="fp3d-sub fp3d-wide">${this.t("climate_display_hint")}</p>`
+          : f.type === "grid_point"
           ? html`<p class="fp3d-sub fp3d-wide">${this.t("grid_point_hint")}</p>`
           : this.entitySelect(this.t(lamp ? "furn_entity_light" : packMotion(f.type) ? "motor_cover" : tvLike ? "furn_entity_tv" : isPackCamera(f.type) ? "furn_entity_camera" : f.type === "awning" ? "awning_cover" : f.type === "radiator" || f.type === "ac_unit" ? "furn_entity_climate" : isRobotVacuum(f.type) ? "furn_entity_vacuum" : "furn_entity"), f.entity ?? null, autoPick("entity"), entities, (v) =>
               this.updateFurniture({ entity: v }),

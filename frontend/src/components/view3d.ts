@@ -3528,13 +3528,17 @@ export class Fp3dView3d extends LitElement {
    * (which then shows by itself). Water heater: it glows warm while it heats and tells its water temperature.
    */
   /**
-   * Fork: a temperature and humidity sensor with a display – its two readings (each from its own slot; the item's own
-   * entity stands in for the temperature) drawn as a picture on its screen, and a small pin with both.
+   * Fork: a temperature and humidity sensor with a display – its two readings (each from its own slot, or from the
+   * item's entity and extra value) drawn as a picture on its screen, and a small pin with both.
    */
   private climateDisplayItem(hass: HomeAssistant, floor: Floor, f: Furniture, screens: Map<string, ScreenState>, taken: Set<string>): (DeviceMarker & { fromFurniture: boolean }) | null {
     const ref = (v: string | null | undefined) => (typeof v === "string" && v !== "none" && v ? v : null);
-    const tempId = ref(f.binds?.temperature) ?? ref(f.entity);
-    const humId = ref(f.binds?.humidity);
+    // its own slots first; else whatever was set in the item's other fields (its entity, the extra value at the
+    // symbol), told apart by unit and class
+    const others = [ref(f.entity), ref(f.extra)].filter((v): v is string => !!v);
+    const isHum = (id: string) => { const a = hass.states[id]?.attributes ?? {}; return a.device_class === "humidity" || String(a.unit_of_measurement ?? "") === "%"; };
+    const humId = ref(f.binds?.humidity) ?? others.find(isHum) ?? null;
+    const tempId = ref(f.binds?.temperature) ?? others.find((id) => !isHum(id)) ?? null;
     const reading = (id: string | null, digits: number, fallbackUnit: string) => {
       const st = id ? hass.states[id] : undefined;
       if (!st || isUnavailable(st)) return null;
