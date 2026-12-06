@@ -3568,7 +3568,8 @@ export class Fp3dView3d extends LitElement {
       ownName: f.name || undefined,
       showName: !!f.show_name,
       text: `${tempText} · ${humText}`,
-      active: false,
+      // a reading makes it a yellow bubble, like any device that reports (a Wi-Fi access point online)
+      active: !!(t || hum),
       unavailable: !t && !hum,
       glow: null,
       furnitureId: f.id,
