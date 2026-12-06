@@ -3552,9 +3552,12 @@ export class Fp3dView3d extends LitElement {
     const tempText = t ? `${t.value} ${t.unit}` : "–";
     const humText = hum ? `${hum.value} ${hum.unit}` : "–";
     if (tempId || humId) screens.set(f.id, { color: [0.55, 0.85, 1], level: 0.55, plain: true, picture: climatePicture(t ? `${t.value}°` : "–", hum ? `${hum.value}%` : "–") });
-    const id = tempId ?? humId;
-    if (!id || taken.has(id)) return null;
-    taken.add(id);
+    const entity = tempId ?? humId;
+    if (!entity) return null;
+    // its sensors may have pins of their own as well: the display still gets its bubble with both readings (an id of
+    // its own; a tap opens the temperature sensor all the same)
+    const id = taken.has(entity) ? `climate:${entity}#${f.id}` : entity;
+    taken.add(entity);
     const room = floor.rooms.find((r) => r.points.length >= 3 && pointInPolygon([f.x, f.z], r.points));
     return {
       id,
@@ -4205,6 +4208,7 @@ export class Fp3dView3d extends LitElement {
 
   /** Long press: the quick menu at the device, or the details for devices without one. */
   private onDeviceHold(entityId: string, x: number, y: number): void {
+    if (entityId.startsWith("climate:")) return this.onDeviceHold(entityId.slice(8).split("#")[0], x, y);
     if (entityId.startsWith("opening:")) return this.onOpeningTap(entityId.slice(8), x, y, true);
     // a module's marker, a trail pin or a lamp without a light is no entity of Home Assistant: a long press does what
     // a tap does, instead of opening the details of "module:…" – an entity that does not exist (#1314)
@@ -6384,6 +6388,8 @@ export class Fp3dView3d extends LitElement {
   }
 
   private onDeviceTap(entityId: string, x = 0, y = 0): void {
+    // fork: a temperature and humidity display's own bubble stands for its temperature sensor
+    if (entityId.startsWith("climate:")) return this.onDeviceTap(entityId.slice(8).split("#")[0], x, y);
     // trail pins and lamps without a light are drawn, but nothing of Home Assistant stands behind them
     if (entityId.startsWith("trail:") || entityId.startsWith("lamp:")) return;
     if (entityId.startsWith("module:")) return this.openModuleCard(entityId.slice(7));
